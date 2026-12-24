@@ -118,16 +118,21 @@ private:
     {
         if (x < 3 || y < 3 || x + 3 >= w || y + 3 >= h) return 0;
         const int l = *p;
-        const auto ridge = [=](int across, int along, unsigned pos, unsigned len) {
-            const int a = l - p[-3 * across], b = l - p[3 * across];
-            if ((a < 60 || b < 60) && (a > -60 || b > -60)) return 0;
+        const auto ridge = [=](int across, int along, unsigned pos, unsigned len, int contrast) {
+            const int a = l - p[-across], b = l - p[across];
+            if ((a < contrast || b < contrast) && (a > -contrast || b > -contrast)) return 0;
             if (std::abs(l - p[-along]) > 48 && std::abs(l - p[along]) > 48) return 0;
             const int before = int(std::min(pos, 12u)), after = int(std::min(len - 1 - pos, 12u));
             if (std::abs(l - p[-before * along]) < 32 && std::abs(l - p[after * along]) < 32) return 0;
             // Dark daytime type would disappear on black: project its contrast.
             return a > 0 ? l : std::min(-a, -b);
         };
-        return std::max(ridge(1, int(w), y, h), ridge(int(w), 1, x, w));
+        const int thin = std::max(ridge(3, int(w), y, h, 60), ridge(3 * int(w), 1, x, w, 60));
+        // Larger lettering, including sign digits. A higher contrast
+        // threshold keeps the wider probe from picking up ordinary roads.
+        if (thin || (l > 92 && l < 205) || x < 8 || y < 8 || x + 8 >= w || y + 8 >= h)
+            return thin;
+        return std::max(ridge(8, int(w), y, h, 105), ridge(8 * int(w), 1, x, w, 105));
     }
 };
 

@@ -25,10 +25,13 @@ int main()
             std::fill_n(&frame[y * w + 60], 8, bg + 40);  // ordinary road
         frame[18 * w + 80] = bg < 100 ? 235 : 32;         // isolated noise
         assert(blank(key()));
-        for (unsigned y = 40; y < 54; ++y)
+        for (unsigned y = 40; y < 54; ++y) {
             std::fill_n(&frame[y * w + 90], 2, bg < 100 ? 235 : 32);
+            std::fill_n(&frame[y * w + 120], 6, bg < 100 ? 235 : 32);
+        }
         const auto *out = key();
         assert(out[48 * w + 90] >= 180 && out[48 * w + 88] == 0);
+        assert(out[48 * w + 122] >= 180 && out[48 * w + 126] == 0);
     }
     std::fill(frame.begin(), frame.end(), 80);
     assert(blank(key()));  // saturated, but a flat field
