@@ -2030,6 +2030,27 @@ int main()
     show_off();
     only_what_is_needed();
     hud_and_cluster_share();
+    for (bool down : {true, false}) {
+        Rig r(false, 6000, false, true, true);
+        FeedConfig fc;
+        fc.socket = r.path;
+        fc.target = "hud";
+        fc.hud_extract = true;  // both legacy effects still requested
+        fc.scale_down = down;
+        r.feed.reset(new MapFeed(fc));
+        r.feed->set_stream(true, false, Picture::Shown);
+        std::vector<uint8_t> grey(1088 * 720, 128);
+        r.pump(1000, &grey);
+        const size_t n = down ? 452 * 200 : 1088 * 480;
+        std::vector<uint8_t> black(n * 3 / 2, 128);
+        std::fill_n(black.begin(), n, 0);
+        bool match = false;
+        ok(down ? "HUD extraction replaces corners and background" : "HUD extraction without downscaling",
+           r.drawing("hud", black, &match) && match);
+        std::vector<uint8_t> latest;
+        ok("HUD extraction leaves the frame available to the cluster unchanged",
+           r.feed->latest(&latest) && latest == grey);
+    }
     {   /* (its own scope: the names of the rest of main) */
     /* ---- MapFeeds: the cluster, and the HUD's copy when it is on ---- */
     Rig b(false, 6000, false, true, true);

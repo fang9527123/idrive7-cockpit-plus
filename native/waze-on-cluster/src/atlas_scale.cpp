@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Robert Nisipeanu
 #include "atlas_scale.h"
+#include "hud_extract.h"
 
 #include <cstring>
 #include <fcntl.h>
@@ -652,6 +653,8 @@ bool ScaleWorker::take(std::vector<uint8_t> *out, uint64_t *id, const ScaleShape
 
 void ScaleWorker::run()
 {
+    HudExtract hud;
+    std::vector<uint8_t> coverage;
 #ifdef __linux__
     /* below the map's threads: the HUD takes only spare CPU */
     setpriority(PRIO_PROCESS, (id_t)syscall(SYS_gettid), 10);
@@ -665,17 +668,26 @@ void ScaleWorker::run()
         }
         if (made_ != shape_ || !scaler_.configured()) {
             made_ = ScaleShape();
-            if (scaler_.configure(shape_.w, shape_.h, shape_.dw, shape_.dh, shape_.level_bits,
+            // For extraction, quantize once, after the output fade.
+            const unsigned bits = shape_.hud_feather_pct ? 0 : shape_.level_bits;
+            if (scaler_.configure(shape_.w, shape_.h, shape_.dw, shape_.dh, bits,
                                   shape_.crop_x, shape_.crop_y, shape_.crop_w, shape_.crop_h)) {
                 scaler_.set_corner_radius(shape_.radius);
                 scaler_.set_black_background(shape_.black);
                 made_ = shape_;
             }
         }
-        if (made_ == shape_)
-            scaler_.scale(in_.data(), &out_);
-        else
+        if (made_ != shape_) {
             out_.clear();
+        } else if (shape_.hud_feather_pct) {
+            scaler_.scale(hud.key(in_.data(), shape_.w, shape_.h), &out_);
+            scaler_.scale(hud.coverage(), &coverage);
+            HudExtract::finish(out_.data(), coverage.data(), shape_.dw, shape_.dh, shape_.hud_feather_pct);
+            if (shape_.level_bits)
+                crk::round_levels(out_.data(), out_.data(), out_.size(), shape_.level_bits);
+        } else {
+            scaler_.scale(in_.data(), &out_);
+        }
         frames_++;
         stage_.store(kDone, std::memory_order_release);
         signal_done();

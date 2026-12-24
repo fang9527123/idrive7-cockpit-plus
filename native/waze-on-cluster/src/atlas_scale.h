@@ -103,11 +103,12 @@ struct ScaleShape {
     unsigned level_bits = 0;
     uint32_t radius = 0;
     bool black = false;
+    unsigned hud_feather_pct = 0;  // 0: original scaler, otherwise HUD fade %
     bool operator==(const ScaleShape &o) const
     {
         return w == o.w && h == o.h && dw == o.dw && dh == o.dh && crop_x == o.crop_x && crop_y == o.crop_y &&
                crop_w == o.crop_w && crop_h == o.crop_h && level_bits == o.level_bits && radius == o.radius &&
-               black == o.black;
+               black == o.black && hud_feather_pct == o.hud_feather_pct;
     }
     bool operator!=(const ScaleShape &o) const { return !(*this == o); }
 };

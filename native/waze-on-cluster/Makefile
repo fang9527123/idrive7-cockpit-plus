@@ -1,5 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Robert Nisipeanu
+ifneq ($(wildcard standalone.mk),)
+include standalone.mk
+else
+
 # waze-on-cluster. See README.md.
 #
 #   make test                 host build + NAL, RTP, the SPS fields, the decoder
@@ -83,7 +87,7 @@ CPP_TESTS = $(BUILD)/host/nal_reader_test $(BUILD)/host/rtp_h264_test $(BUILD)/h
 # The control socket (accept4) and the producer (pipe2) are Linux's: built and run on Linux only
 # (make test-x86).
 LINUX_TESTS = $(if $(filter Linux,$(shell uname -s)),$(BUILD)/host/refused_test $(BUILD)/host/video_producer_test)
-CPP_TESTS += $(LINUX_TESTS)
+CPP_TESTS += $(LINUX_TESTS) $(BUILD)/host/hud_extract_test
 
 all: test
 
@@ -457,6 +461,8 @@ $(BUILD)/host/aa_relays_test: test/aa_relays_test.cpp src/aa_relays.h
 clean:
 	rm -rf $(BUILD)
 
-$(BUILD)/host/atlas_scale_test: test/atlas_scale_test.cpp src/atlas_scale.cpp src/atlas_scale.h $(KIT)/yuv_atlas.cpp $(KIT)/yuv_atlas.h
+$(BUILD)/host/atlas_scale_test $(BUILD)/host/hud_extract_test: $(BUILD)/host/%: test/%.cpp src/atlas_scale.cpp src/atlas_scale.h src/hud_extract.h $(KIT)/yuv_atlas.cpp $(KIT)/yuv_atlas.h
 	mkdir -p $(@D)
-	$(CXX) $(CXXFLAGS) -Isrc -I$(KIT) -o $@ test/atlas_scale_test.cpp src/atlas_scale.cpp $(KIT)/yuv_atlas.cpp -lpthread
+	$(CXX) $(CXXFLAGS) -Isrc -I$(KIT) -o $@ $< src/atlas_scale.cpp $(KIT)/yuv_atlas.cpp -lpthread
+
+endif

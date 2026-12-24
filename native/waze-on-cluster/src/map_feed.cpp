@@ -251,6 +251,21 @@ void MapFeed::make_layer()
         if (cfg_.vpp_scale)
             part_ = OutputPart{cx, cy, cw, ch, sw, sh};
     }
+    if (cfg_.hud_extract && drawn_target() == "hud") {
+        // Key on the worker even for an unscaled texture. Preserve the
+        // existing HUD geometry, and don't let VPP bypass the worker.
+        if (!scaling_) {
+            shape_ = ScaleShape();
+            shape_.dw = shape_.w = vo.w;
+            shape_.dh = shape_.h = vo.h;
+            shape_.level_bits = cfg_.scaled_level_bits;
+            scaling_ = true;
+        }
+        part_ = OutputPart();
+        shape_.radius = 0;
+        shape_.black = false;
+        shape_.hud_feather_pct = cfg_.hud_feather_pct;
+    }
     /* a VPP-made picture is of no use to a layer of another part, or none */
     if (held_part_.set() && held_part_ != part_) {
         held_part_ = OutputPart();
