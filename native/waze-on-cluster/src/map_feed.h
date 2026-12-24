@@ -131,7 +131,7 @@ struct FeedConfig {
     /* the HUD map's dark background made black (see-through on a HUD) */
     bool hud_black_background = true;
     bool hud_extract = false;
-    unsigned hud_feather_pct = 10;
+    unsigned hud_feather_pct = 5;
     /* hosted_vpp_scale: hosted, the host's part is made by the decoder's VPP
      * (MapFeed::part) rather than scaled by the worker */
     bool vpp_scale = false;

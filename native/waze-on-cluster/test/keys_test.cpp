@@ -53,7 +53,7 @@ int main()
     define_keys(&defaults);
     ok("HUD extraction: opt-in without a conf, enabled in the package",
        defaults.str("hud_extract") == "0" && shipped.str("hud_extract") == "1" &&
-       defaults.num("hud_feather_pct") == 10 && shipped.num("hud_feather_pct") == 10);
+       defaults.num("hud_feather_pct") == 5 && shipped.num("hud_feather_pct") == 5);
     ok("guidance is on by default", defaults.num("guidance") == 1);
     ok("the turn card at the top by default", defaults.str("turn_card") == "top");
     ok("the hooks' socket where patch/inmem.js names it", defaults.str("guidance_socket") == "/run/waze-on-cluster/guidance.sock" &&

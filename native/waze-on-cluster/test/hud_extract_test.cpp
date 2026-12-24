@@ -32,6 +32,19 @@ int main()
         const auto *out = key();
         assert(out[48 * w + 90] >= 180 && out[48 * w + 88] == 0);
         assert(out[48 * w + 122] >= 180 && out[48 * w + 126] == 0);
+
+        // A wide "8": keep every junction and both counters, not just
+        // pixels with background visible on opposite sides of the stroke.
+        const auto stroke = [](unsigned x, unsigned y) {
+            return x < 8 || x >= 16 || y < 6 || (y >= 12 && y < 18) || y >= 24;
+        };
+        for (unsigned y = 0; y < 30; ++y)
+            for (unsigned x = 0; x < 24; ++x)
+                if (stroke(x, y)) frame[(y + 32) * w + 140 + x] = bg < 100 ? 235 : 32;
+        const auto *digit = key();
+        for (unsigned y = 0; y < 30; ++y)
+            for (unsigned x = 0; x < 24; ++x)
+                assert(digit[(y + 32) * w + 140 + x] == (stroke(x, y) ? (bg < 100 ? 235 : 180) : 0));
     }
     std::fill(frame.begin(), frame.end(), 80);
     assert(blank(key()));  // saturated, but a flat field
@@ -47,6 +60,30 @@ int main()
     }
     const auto *mint = key();
     assert(mint[48 * w + 56] >= 96 && mint[48 * w + 140] == 0);
+
+    // A compressed turn loses colour at the junction and under a marker.
+    // Restore the original neutral pixels, never fill a flat gap between
+    // unrelated lines. Also preserve a 2px diagonal beside the turn.
+    std::fill(frame.begin(), frame.end(), 128);
+    std::fill_n(frame.begin(), n, 36);
+    for (unsigned i = 12; i < 40; ++i) {
+        frame[n + i * w + i] = 222;
+        frame[n + 12 * w + 20 + i] = 222;
+        frame[n + i * w + 60] = 222;
+        frame[n + i * w + 64] = 222;
+    }
+    for (unsigned y = 24; y < 26; ++y)
+        std::fill_n(&frame[y * w + 118], 4, 206);
+    for (unsigned y = 22; y < 25; ++y) {
+        frame[n + y * w + 60] = 128;
+        std::fill_n(&frame[2 * y * w + 120], 2, 145);
+        std::fill_n(&frame[(2 * y + 1) * w + 120], 2, 145);
+    }
+    const auto *turn = key();
+    assert(turn[24 * w + 118] >= 190 && turn[24 * w + 120] >= 190);
+    for (unsigned y = 44; y < 50; ++y) assert(turn[y * w + 120] == 145);
+    assert(turn[60 * w + 124] == 0);
+    for (unsigned i = 12; i < 40; ++i) assert(turn[n + i * w + i] == 222);
 
     // Route blue, purple, free-flow green, yellow, orange, red. Preserve
     // both chroma planes, even when the luma matches the map.
@@ -113,6 +150,8 @@ int main()
         assert(worker.take(&dst, &id, shape, &src) && id == 1 && src == original);
         assert(dst.size() == 452 * 300);
     };
+    run(5);
+    assert(dst[10 * 452 + 226] == 128 && dst[205 * 452 + 113] == 224);
     run(10);
     assert(dst[226] == 0 && dst[199 * 452 + 226] == 0 && dst[200 * 452 + 113] == 128);
     assert(dst[100 * 452 + 226] == 128 && dst[250 * 452 + 113] == 224);
