@@ -33,6 +33,18 @@ int main()
     std::fill(frame.begin(), frame.end(), 80);
     assert(blank(key()));  // saturated, but a flat field
 
+    // Pale mint guidance next to a blue-grey street of similar saturation.
+    std::fill(frame.begin(), frame.end(), 128);
+    for (unsigned y = 0; y < h / 2; ++y) {
+        const unsigned c = n + y * w;
+        frame[c + 28] = 135;
+        frame[c + 28 + w / 2] = 100;
+        frame[c + 70] = 148;
+        frame[c + 70 + w / 2] = 103;
+    }
+    const auto *mint = key();
+    assert(mint[48 * w + 56] >= 96 && mint[48 * w + 140] == 0);
+
     // Route blue, purple, free-flow green, yellow, orange, red. Preserve
     // both chroma planes, even when the luma matches the map.
     for (const auto &uv : {std::pair<int, int>{218, 85}, {172, 8}, {198, 173}, {77, 66},

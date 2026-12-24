@@ -25,12 +25,14 @@ public:
             for (unsigned x = 0; x < w; x += 2) {
                 const size_t c = size_t(y / 2) * w + x / 2;
                 const int du = u[c] - 128, dv = v[c] - 128;
-                // Hue independent: blue/purple routes, traffic, signs and
-                // pins. Reject muted cartography and broad flat colour
-                // fields (parks, water) with no opposing colour changes.
+                // Saturated routes, traffic, signs and pins of any hue.
+                // Mint/cyan guidance can be quite pale; distinguish it
+                // from blue-grey streets by its stronger negative V.
                 const int energy = du * du + dv * dv;
-                const bool colour = energy > 28 * 28 && bounded(u, v, c, w, h, x, y);
-                const int alpha = colour ? std::min(256, (energy - 28 * 28) / 4) : 0;
+                const bool mint = dv < 0 && du > dv && 2 * du < -dv;
+                const int floor = mint ? 21 * 21 : 34 * 34;
+                const bool colour = energy > floor && bounded(u, v, c, w, h, x, y);
+                const int alpha = colour ? std::min(256, (energy - floor) / 2) : 0;
                 atlas_[n + c] = uint8_t(128 + du * alpha / 256);
                 atlas_[n + c + w / 2] = uint8_t(128 + dv * alpha / 256);
                 coverage_[n + c] = coverage_[n + c + w / 2] = colour ? 255 : 0;
