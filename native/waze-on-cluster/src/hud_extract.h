@@ -74,7 +74,7 @@ private:
     {
         const unsigned span = std::max(4u, (std::min(w, h) * pct + 50) / 100);
         const auto gain = [span](unsigned d) {
-            if (d >= span) return 256;
+            if (d >= span) return 256u;
             const unsigned t = d * 256 / span;
             return (t * t * (768 - 2 * t) + 32768) >> 16;
         };
