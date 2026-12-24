@@ -2030,6 +2030,19 @@ int main()
     show_off();
     only_what_is_needed();
     hud_and_cluster_share();
+    {
+        Rig r;
+        FeedConfig fc;
+        fc.socket = r.path;
+        fc.video.level_bits = 0;
+        fc.hud_extract = true;
+        r.feed.reset(new MapFeed(fc));
+        r.feed->set_stream(true, false, Picture::Shown);
+        r.pump(1000, &f1);
+        bool match = false;
+        ok("HUD extraction on: the cluster still gets the original atlas",
+           r.drawing("map", f1, &match) && match);
+    }
     for (bool down : {true, false}) {
         Rig r(false, 6000, false, true, true);
         FeedConfig fc;

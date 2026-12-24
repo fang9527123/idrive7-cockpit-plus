@@ -61,6 +61,20 @@ int main()
     assert(sign[40 * w + 80] == 245 && sign[40 * w + 84] == 128);
     assert(sign[n + 20 * w + w / 2 + 42] == 54 && sign[n + 40 * w + w / 2 + 82] == 214);
 
+    // Even a completely opaque layer must fade on all four sides,
+    // including both chroma planes (no residual coloured rim).
+    std::vector<uint8_t> solid(frame.size(), 200), full(frame.size(), 255);
+    HudExtract::finish(solid.data(), full.data(), w, h, 10);
+    for (unsigned y = 0; y < h; ++y) {
+        for (unsigned x = 0; x < w; ++x) {
+            if (x && x != w - 1 && y && y != h - 1) continue;
+            const unsigned c = n + (y / 2) * w + x / 2;
+            assert(solid[y * w + x] == 0 && solid[c] == 128 && solid[c + w / 2] == 128);
+        }
+    }
+    for (unsigned x = 2; x <= 10; x += 2)
+        assert(solid[48 * w + x] > solid[48 * w + x - 2]);
+
     // Exercise the worker with the actual FullView ratio. A coloured
     // route crosses the top and bottom edges and a 2px label sits beside it.
     ScaleWorker worker;
@@ -94,5 +108,15 @@ int main()
     assert(dst[10 * 452 + 226] < 64);
     run(0);
     assert(dst[0] == 128 && dst[226] == 128);
+    shape.radius = 200 / 12;
+    shape.black = true;
+    run(0);
+    AtlasScaler legacy;
+    std::vector<uint8_t> expected;
+    assert(legacy.configure(1632, 720, 452, 200, 2));
+    legacy.set_corner_radius(shape.radius);
+    legacy.set_black_background(true);
+    legacy.scale(original.data(), &expected);
+    assert(dst == expected);
     std::puts("ok HUD extraction: day/night, text, route colours, feather and original frame");
 }
